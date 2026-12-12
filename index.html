@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Choose Your Adventure</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+  <div id="app">
+    <!-- Home / Video screen -->
+    <div id="home" class="screen active">
+      <video id="introVideo" playsinline muted loop>
+        <source src="intro.mp4" type="video/mp4">
+      </video>
+      <button id="beginBtn" class="main-btn">Begin</button>
+    </div>
+
+    <!-- Story screen -->
+    <div id="story" class="screen">
+      <img id="pageImage" alt="Story page">
+      <div id="overlay" class="overlay hidden">
+        <div id="buttons" class="button-row"></div>
+      </div>
+      <button id="muteBtn" class="mute-btn">🔊</button>
+    </div>
+  </div>
+
+  <audio id="bgMusic" loop>
+    <source src="audio.mp3" type="audio/mpeg">
+  </audio>
+
+  <script src="app.js"></script>
+</body>
+</html>
