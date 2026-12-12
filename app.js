@@ -28,15 +28,19 @@ const muteBtn = document.getElementById("muteBtn");
 const video = document.getElementById("introVideo");
 const music = document.getElementById("bgMusic");
 
+// Create the continue hint button
+const continueHint = document.createElement("button");
+continueHint.id = "continueHint";
+continueHint.textContent = "Tap to continue";
+story.appendChild(continueHint);
+
 function saveProgress() {
   localStorage.setItem("cyoa-progress", JSON.stringify(state));
 }
 
 function loadProgress() {
   const saved = localStorage.getItem("cyoa-progress");
-  if (saved) {
-    state = JSON.parse(saved);
-  }
+  if (saved) state = JSON.parse(saved);
 }
 
 function showStory() {
@@ -46,23 +50,23 @@ function showStory() {
   render();
 }
 
+function hideContinueHint() {
+  continueHint.classList.remove("visible");
+}
+
 function render() {
   const ch = chapters[0];
   let src = "";
 
-  if (state.section === "title") {
-    src = ch.titleImage;
-  } else if (state.section === "open") {
-    src = ch.open[state.page];
-  } else if (state.section === "middle") {
-    src = ch.choices[state.middleIndex].pages[state.page];
-  } else if (state.section === "end") {
-    src = ch.end[state.page];
-  }
+  if (state.section === "title") src = ch.titleImage;
+  else if (state.section === "open") src = ch.open[state.page];
+  else if (state.section === "middle") src = ch.choices[state.middleIndex].pages[state.page];
+  else if (state.section === "end") src = ch.end[state.page];
 
   pageImage.src = src;
   overlay.classList.remove("visible");
   buttonsDiv.innerHTML = "";
+  hideContinueHint();
   saveProgress();
 }
 
@@ -78,6 +82,7 @@ function showButtons(buttonList) {
     buttonsDiv.appendChild(btn);
   });
   overlay.classList.add("visible");
+  hideContinueHint();
 }
 
 function advance() {
@@ -95,7 +100,6 @@ function advance() {
       state.page++;
       render();
     } else {
-      // Choice page
       showButtons(ch.choices.map((c, i) => ({
         label: c.label,
         action: () => {
@@ -115,22 +119,8 @@ function advance() {
       render();
     } else {
       showButtons([
-        {
-          label: "Move on",
-          action: () => {
-            state.section = "end";
-            state.page = 0;
-            render();
-          }
-        },
-        {
-          label: "Choose another adventure",
-          action: () => {
-            state.section = "open";
-            state.page = 3;
-            render();
-          }
-        }
+        { label: "Move on", action: () => { state.section = "end"; state.page = 0; render(); } },
+        { label: "Choose another adventure", action: () => { state.section = "open"; state.page = 3; render(); } }
       ]);
     }
     return;
@@ -142,51 +132,52 @@ function advance() {
       render();
     } else {
       showButtons([
-        {
-          label: "Notify me for chapter two.",
-          action: () => {
-            window.location.href = ch.notifyUrl;
-          }
-        }
+        { label: "Notify me for chapter two.", action: () => { window.location.href = ch.notifyUrl; } }
       ]);
     }
   }
 }
 
-// Begin button
+// Begin
 beginBtn.addEventListener("click", () => {
   showStory();
   music.play().catch(() => {});
 });
 
-// Tap on story area
+// Continue hint click
+continueHint.addEventListener("click", (e) => {
+  e.stopPropagation();
+  advance();
+});
+
+// Tap on story
 story.addEventListener("click", (e) => {
-  if (e.target.closest("#buttons") || e.target.closest("#muteBtn")) return;
+  if (e.target.closest("#buttons") || e.target.closest("#muteBtn") || e.target.closest("#continueHint")) return;
 
   if (overlay.classList.contains("visible")) {
     overlay.classList.remove("visible");
-  } else {
-    advance();
+    return;
+  }
+
+  // Show the continue hint on first tap
+  if (!continueHint.classList.contains("visible")) {
+    continueHint.classList.add("visible");
   }
 });
 
-// Mute button
+// Mute
 muteBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   music.muted = !music.muted;
   muteBtn.textContent = music.muted ? "🔇" : "🔊";
 });
 
-// Try to start music on load
 music.play().catch(() => {});
-
-// Load any saved progress
 loadProgress();
 if (state.section !== "title" || state.page > 0) {
   showStory();
 }
 
-// Service worker
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
