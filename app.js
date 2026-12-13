@@ -28,7 +28,6 @@ const muteBtn = document.getElementById("muteBtn");
 const video = document.getElementById("introVideo");
 const music = document.getElementById("bgMusic");
 
-// Create the continue hint button
 const continueHint = document.createElement("button");
 continueHint.id = "continueHint";
 continueHint.textContent = "Tap to continue";
@@ -72,9 +71,10 @@ function render() {
 
 function showButtons(buttonList) {
   buttonsDiv.innerHTML = "";
-  buttonList.forEach(b => {
+  buttonList.forEach((b, index) => {
     const btn = document.createElement("button");
     btn.textContent = b.label;
+    if (b.className) btn.classList.add(b.className);
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       b.action();
@@ -102,6 +102,7 @@ function advance() {
     } else {
       showButtons(ch.choices.map((c, i) => ({
         label: c.label,
+        className: `choice-${i}`,
         action: () => {
           state.section = "middle";
           state.middleIndex = i;
@@ -119,8 +120,8 @@ function advance() {
       render();
     } else {
       showButtons([
-        { label: "Move on", action: () => { state.section = "end"; state.page = 0; render(); } },
-        { label: "Choose another adventure", action: () => { state.section = "open"; state.page = 3; render(); } }
+        { label: "Move on", className: "choice-0", action: () => { state.section = "end"; state.page = 0; render(); } },
+        { label: "Choose another adventure", className: "choice-1", action: () => { state.section = "open"; state.page = 3; render(); } }
       ]);
     }
     return;
@@ -132,25 +133,37 @@ function advance() {
       render();
     } else {
       showButtons([
-        { label: "Notify me for chapter two.", action: () => { window.location.href = ch.notifyUrl; } }
+        { 
+          label: "Notify me for chapter two.", 
+          className: "final-notify",
+          action: () => { window.location.href = ch.notifyUrl; } 
+        },
+        { 
+          label: "Return to start", 
+          className: "final-restart",
+          action: () => { 
+            state = { section: "title", page: 0, middleIndex: null };
+            home.classList.remove("hidden");
+            story.classList.add("hidden");
+            video.play().catch(() => {});
+            saveProgress();
+          } 
+        }
       ]);
     }
   }
 }
 
-// Begin
 beginBtn.addEventListener("click", () => {
   showStory();
   music.play().catch(() => {});
 });
 
-// Continue hint click
 continueHint.addEventListener("click", (e) => {
   e.stopPropagation();
   advance();
 });
 
-// Tap on story
 story.addEventListener("click", (e) => {
   if (e.target.closest("#buttons") || e.target.closest("#muteBtn") || e.target.closest("#continueHint")) return;
 
@@ -159,13 +172,11 @@ story.addEventListener("click", (e) => {
     return;
   }
 
-  // Show the continue hint on first tap
   if (!continueHint.classList.contains("visible")) {
     continueHint.classList.add("visible");
   }
 });
 
-// Mute
 muteBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   music.muted = !music.muted;
